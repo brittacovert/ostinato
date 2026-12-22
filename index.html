@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111111" />
+    <meta name="description" content="Ostinato helps fit projects into your rhythm." />
+    <title>Ostinato</title>
+    <link rel="manifest" href="manifest.webmanifest?v=20261216" />
+    <link rel="icon" href="icon.svg?v=20261216" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png?v=20261216" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <main class="main">
+        <header class="app-nav" id="appNav">
+          <div class="brand-lockup" aria-label="Ostinato — Fit projects into your rhythm">
+            <span class="brand-o" aria-hidden="true">O</span>
+            <span><strong>Ostinato</strong><small>Fit projects into your rhythm</small></span>
+          </div>
+          <div class="primary-nav-row" role="tablist" aria-label="Primary views">
+            <button class="nav-pill routine-nav segment active" id="routineMenuButton" data-mode="routine" type="button">
+              <span id="routineButtonLabel">Today</span><span aria-hidden="true">⌄</span>
+            </button>
+            <button class="nav-pill highlight-nav segment" data-mode="highlights" type="button" title="Highlights" aria-label="Highlights">
+              <span aria-hidden="true">★</span><span class="nav-text">Highlights</span>
+            </button>
+          </div>
+          <div class="secondary-nav-row" id="secondaryNav" role="tablist" aria-label="More views">
+            <button class="nav-pill icon-nav" id="moreOptionsButton" type="button" aria-expanded="false"><span aria-hidden="true">☰</span><span class="nav-text">More</span></button>
+            <button class="nav-pill segment" data-mode="paths" type="button"><span aria-hidden="true">↝</span><span class="nav-text">Paths</span></button>
+            <button class="nav-pill segment" data-mode="delayed" type="button"><span aria-hidden="true">☑</span><span class="nav-text">Review</span></button>
+            <button class="nav-pill segment" data-mode="all" type="button"><span class="nav-text">All</span></button>
+          </div>
+
+          <section class="nav-drawer" id="workflowPanel" hidden>
+            <div class="drawer-heading"><strong>Routine and conditions</strong><button class="icon-button" id="closeWorkflowDrawer" type="button" aria-label="Close routine settings">×</button></div>
+            <div class="select-grid" id="routineSelectors">
+              <label>Day<select id="daySelect"></select></label>
+              <label>Workflow<select id="timeSelect"></select></label>
+            </div>
+            <label class="toggle-row free-day-filter" id="freeDayFilterRow" hidden><input id="freeDayFilter" type="checkbox" /><span>Match selected day</span></label>
+            <div class="drawer-section" id="conditionPanel">
+              <div class="panel-header"><div class="field-title">Conditions</div><div><button class="text-button" id="manageConditions" type="button">Edit</button><button class="text-button" id="clearConditions" type="button">Clear</button></div></div>
+              <div id="conditionChips" class="chip-list"></div>
+            </div>
+            <div class="drawer-section" id="workflowFilterGroup" hidden>
+              <div class="panel-header"><div class="field-title">Additional workflow filters</div><button class="text-button" id="manageWorkflows" type="button">Edit</button></div>
+              <div id="workflowChips" class="chip-list"></div>
+            </div>
+            <button class="ghost-button" id="resetWorkflow" type="button">Reset to current routine</button>
+          </section>
+
+          <section class="nav-drawer more-options" id="moreOptionsDrawer" hidden>
+            <div class="drawer-heading"><strong>More options</strong><button class="icon-button" id="closeMoreOptions" type="button" aria-label="Close more options">×</button></div>
+            <div class="option-metrics"><span><strong id="visibleCount">0</strong> showing</span><span><strong id="handledCount">0</strong> handled</span></div>
+            <div class="search-wrap"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Search visible tasks" /></div>
+            <label class="sort-control" id="sortControl">Sort by<select id="sortSelect"></select></label>
+            <div class="option-toggles">
+              <label class="toggle-row inline"><input id="hideHandled" type="checkbox" checked /><span>Hide handled</span></label>
+              <label class="toggle-row inline"><input id="showBlocked" type="checkbox" /><span>Show blocked</span></label>
+              <label class="toggle-row inline"><input id="showFilters" type="checkbox" /><span>Show filters</span></label>
+              <label class="toggle-row inline"><input id="showDetails" type="checkbox" /><span>Show details</span></label>
+            </div>
+            <div class="order-controls">
+              <button class="ghost-button" id="startSelect" type="button">Select tasks</button>
+              <button class="ghost-button" id="startReorder" type="button">Reorder</button>
+              <div class="reorder-actions" id="reorderActions" hidden><button class="ghost-button" id="cancelReorder" type="button">Cancel</button><button class="primary-button" id="saveReorder" type="button">Save order</button></div>
+            </div>
+            <div class="data-actions" aria-label="Data backup">
+              <button class="ghost-button" id="exportData" type="button"><span aria-hidden="true">↓</span> Export backup</button>
+              <button class="ghost-button" id="importData" type="button"><span aria-hidden="true">↑</span> Import backup</button>
+              <input id="importDataInput" type="file" accept="application/json,.json" hidden />
+            </div>
+          </section>
+
+          <span id="todayLabel" hidden></span><span id="modeEyebrow" hidden></span><h2 id="viewTitle" class="sr-only">Routine</h2>
+          <span id="routineProgress" hidden>0/0</span><span id="progressMetric" hidden></span><span id="deadlineCount" hidden>0</span>
+        </header>
+
+        <section class="deadline-band due-soon" id="deadlineBand" hidden>
+          <div class="due-soon-heading"><div><p class="eyebrow">Deadline focus</p><h3>Due soon</h3></div><strong id="deadlineWindowLabel">5 days</strong></div>
+          <div class="deadline-controls" id="deadlinePanel">
+            <label class="range-row"><span class="sr-only">Deadline window</span><input id="deadlineWindow" type="range" min="0" max="21" value="5" /></label>
+            <label class="toggle-row inline"><input id="deadlineOnlyActionable" type="checkbox" checked /><span>Only current matches</span></label>
+          </div>
+          <div id="deadlineList" class="deadline-list"></div>
+        </section>
+
+        <section class="bulk-bar" id="bulkBar" hidden>
+          <strong id="selectionCount">0 selected</strong>
+          <button class="ghost-button" id="bulkTags" type="button">Add tags</button>
+          <button class="ghost-button" id="bulkHighlight" type="button">Add to highlights</button>
+          <button class="ghost-button" id="bulkPath" type="button">Add to path</button>
+          <button class="danger-button" id="bulkDelete" type="button">Delete</button>
+          <button class="text-button" id="cancelSelect" type="button">Cancel</button>
+        </section>
+
+        <section id="taskFeed" class="task-feed" aria-live="polite"></section>
+
+        <section id="highlightsView" class="special-view" hidden>
+          <div class="highlight-composer">
+            <label for="highlightNote">Quick note</label>
+            <textarea id="highlightNote" rows="4" placeholder="What needs your attention right now?"></textarea>
+            <div class="highlight-actions">
+              <span id="highlightSaved">Saved locally</span>
+              <button class="ghost-button" id="refreshHighlights" type="button">Refresh highlights</button>
+            </div>
+          </div>
+          <div id="highlightFeed" class="task-feed"></div>
+        </section>
+
+        <section id="pathsView" class="special-view" hidden>
+          <div class="path-toolbar">
+            <label>Path <select id="pathSelect"></select></label>
+            <button class="primary-button" id="newPath" type="button">New path</button>
+            <button class="ghost-button" id="renamePath" type="button">Rename</button>
+            <button class="danger-button" id="deletePath" type="button">Delete path</button>
+          </div>
+          <p class="path-help">Drag steps to reorder them. Add a task between steps to update that part of the dependency chain.</p>
+          <div id="pathCanvas" class="path-canvas"></div>
+        </section>
+
+        <button class="floating-add" id="openCapture" type="button" aria-label="Add task" title="Add task">+</button>
+        <div class="app-toast" id="appToast" role="status" aria-live="polite" hidden></div>
+      </main>
+    </div>
+
+    <dialog id="routineDialog" class="capture-dialog routine-dialog">
+      <div class="tag-dialog-body">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow">Fresh Routine</p>
+            <h3 id="routinePromptTitle">Switch routines?</h3>
+          </div>
+        </div>
+        <p id="routinePromptBody" class="dialog-copy"></p>
+        <menu class="dialog-actions split-actions">
+          <button class="ghost-button" id="keepRoutine" type="button">Keep current</button>
+          <button class="primary-button" id="switchRoutine" type="button">Switch</button>
+        </menu>
+      </div>
+    </dialog>
+
+    <dialog id="recurringDeleteDialog" class="capture-dialog small-dialog">
+      <div class="tag-dialog-body">
+        <div>
+          <p class="eyebrow">Recurring task</p>
+          <h3>What should happen?</h3>
+        </div>
+        <p class="dialog-copy">Complete this occurrence and move to the next one, or delete the whole recurring series.</p>
+        <menu class="dialog-actions recurring-delete-actions">
+          <button class="ghost-button" id="cancelRecurringDelete" type="button">Cancel</button>
+          <button class="primary-button" id="completeOccurrence" type="button">Complete &amp; delete this instance</button>
+          <button class="danger-button" id="deleteSeries" type="button">Delete whole series</button>
+        </menu>
+      </div>
+    </dialog>
+
+    <dialog id="bulkTagsDialog" class="capture-dialog tag-dialog">
+      <form id="bulkTagsForm">
+        <div class="dialog-header">
+          <div><p class="eyebrow">Bulk edit</p><h3>Add tags</h3></div>
+          <button class="icon-button" id="closeBulkTags" type="button" aria-label="Close">×</button>
+        </div>
+        <div><div class="field-title">Workflows</div><div id="bulkWorkflowInput" class="chip-list selectable"></div></div>
+        <div><div class="field-title">Conditions</div><div id="bulkConditionInput" class="chip-list selectable"></div></div>
+        <menu class="dialog-actions"><button class="ghost-button" id="cancelBulkTags" type="button">Cancel</button><button class="primary-button" type="submit">Add selected tags</button></menu>
+      </form>
+    </dialog>
+
+    <dialog id="pathNameDialog" class="capture-dialog small-dialog">
+      <form id="pathNameForm">
+        <div class="dialog-header"><div><p class="eyebrow">Path</p><h3 id="pathNameTitle">New path</h3></div></div>
+        <label>Path name <input id="pathNameInput" maxlength="80" required /></label>
+        <menu class="dialog-actions"><button class="ghost-button" id="cancelPathName" type="button">Cancel</button><button class="primary-button" type="submit">Save</button></menu>
+      </form>
+    </dialog>
+
+    <dialog id="pathChooserDialog" class="capture-dialog small-dialog">
+      <form id="pathChooserForm">
+        <div class="dialog-header"><div><p class="eyebrow">Bulk edit</p><h3>Add to path</h3></div></div>
+        <label>Existing path <select id="pathChooserSelect"></select></label>
+        <div class="dialog-divider">or</div>
+        <label>Create a new path <input id="pathChooserNewName" maxlength="80" placeholder="New path name" /></label>
+        <menu class="dialog-actions"><button class="ghost-button" id="cancelPathChooser" type="button">Cancel</button><button class="primary-button" type="submit">Add tasks</button></menu>
+      </form>
+    </dialog>
+
+    <dialog id="pathTaskDialog" class="capture-dialog small-dialog">
+      <form id="pathTaskForm">
+        <div class="dialog-header"><div><p class="eyebrow">Path step</p><h3>Add a new task here</h3></div></div>
+        <label>Task <input id="pathTaskInput" maxlength="120" required placeholder="What needs doing?" /></label>
+        <menu class="dialog-actions"><button class="ghost-button" id="cancelPathTask" type="button">Cancel</button><button class="primary-button" type="submit">Add task</button></menu>
+      </form>
+    </dialog>
+
+    <dialog id="captureDialog" class="capture-dialog">
+      <form id="captureForm">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow" id="captureEyebrow">Quick Capture</p>
+            <h3 id="captureTitle">Put it down, then get back out.</h3>
+          </div>
+          <button class="icon-button" id="closeCapture" type="button" aria-label="Close">×</button>
+        </div>
+
+        <label>
+          Task
+          <input id="taskInput" required maxlength="120" placeholder="What needs doing?" />
+        </label>
+
+        <div class="form-grid compact-fields">
+          <label>
+            Status
+            <select id="statusInput"></select>
+          </label>
+          <label>
+            Deadline
+            <input id="deadlineInput" type="date" />
+          </label>
+        </div>
+
+        <details class="advanced-settings" id="advancedSettings">
+          <summary>Advanced</summary>
+          <div class="advanced-fields">
+            <label>
+              Repeat deadline
+              <select id="recurrenceInput">
+                <option value="none">Does not repeat</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </label>
+            <div id="recurrenceBehavior" hidden>
+              <div class="field-title">Missed occurrences</div>
+              <label class="behavior-toggle">
+                <span>Refresh</span>
+                <input id="stackMissedInput" type="checkbox" role="switch" aria-label="Stack missed occurrences" />
+                <span>Stack</span>
+              </label>
+            </div>
+            <label>
+              Blocked by
+              <select id="blockedByInput" multiple></select>
+            </label>
+            <label>
+              Blocking
+              <select id="blockingInput" multiple></select>
+            </label>
+            <label class="advanced-check">
+              <input id="showLastWorkedOnInput" type="checkbox" />
+              <span>Show when last marked as worked on</span>
+            </label>
+          </div>
+        </details>
+
+        <div>
+          <div class="field-title">Workflow</div>
+          <div id="workflowInput" class="chip-list selectable"></div>
+        </div>
+
+        <div>
+          <div class="field-title">Conditions</div>
+          <div id="conditionInput" class="chip-list selectable"></div>
+        </div>
+
+        <label class="advanced-check add-highlight-check">
+          <input id="addToHighlightsInput" type="checkbox" />
+          <span>Add to today's highlights</span>
+        </label>
+
+        <menu class="dialog-actions">
+          <button class="ghost-button" id="cancelCapture" type="button">Cancel</button>
+          <button class="primary-button" id="saveTask" type="submit">Save task</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="tagDialog" class="capture-dialog tag-dialog">
+      <div class="tag-dialog-body">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow">Settings</p>
+            <h3>Workflows &amp; conditions</h3>
+          </div>
+          <button class="icon-button" id="closeTagDialog" type="button" aria-label="Close tag settings">×</button>
+        </div>
+
+        <section id="workflowManagerSection">
+          <div class="field-title">Workflows</div>
+          <form class="tag-add-row" id="addWorkflowForm">
+            <input id="newWorkflowInput" maxlength="40" placeholder="New workflow" aria-label="New workflow" />
+            <button class="primary-button" type="submit">Add</button>
+          </form>
+          <div class="tag-manager-list" id="workflowManagerList"></div>
+        </section>
+
+        <section id="conditionManagerSection">
+          <div class="field-title">Conditions</div>
+          <form class="tag-add-row" id="addConditionForm">
+            <input id="newConditionInput" maxlength="40" placeholder="New condition" aria-label="New condition" />
+            <button class="primary-button" type="submit">Add</button>
+          </form>
+          <div class="tag-manager-list" id="conditionManagerList"></div>
+        </section>
+      </div>
+    </dialog>
+
+    <script src="seed-data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
