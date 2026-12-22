@@ -36,7 +36,6 @@ recommended so the service worker and installable PWA features can run.
   restores one after confirmation.
 - Clearing site data, changing the deployment URL, or using a different browser
   creates a separate data store.
-- `notion-data.js` is a private legacy import file and is not used by the app.
 
 See [docs/DATA-AND-PRIVACY.md](docs/DATA-AND-PRIVACY.md) before publishing or
 changing storage behavior.
